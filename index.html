@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GTA 6 MOBILE – Miami Edition (Fan-made demo)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:white;font:14px Arial;overflow:hidden}
+#game{display:block;width:100vw;height:100dvh}#hud{position:fixed;inset:10px 10px auto;display:flex;justify-content:space-between;pointer-events:none;text-shadow:0 2px 3px #000}
+#hint{position:fixed;top:48px;left:10px;background:#0009;padding:7px 10px;border-radius:8px}
+.controls{position:fixed;bottom:15px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.pad,.pedals{display:grid;gap:7px;pointer-events:auto}.pad{grid-template-columns:55px 55px 55px;grid-template-rows:55px 55px}.pad button:nth-child(1){grid-column:2}.pedals{grid-template-columns:65px 65px}
+button{border:1px solid #ffffff80;border-radius:13px;background:#172b35cc;color:white;font-weight:bold;font-size:16px;touch-action:none;min-height:48px}
+.actions{position:fixed;right:12px;bottom:145px;display:grid;gap:7px;width:125px}.actions button{font-size:12px;padding:8px}
+#status{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);background:#0009;padding:6px 12px;border-radius:8px;white-space:nowrap}
+</style></head><body>
+<canvas id="game"></canvas>
+<div id="hud"><b>🇺🇸 GTA 6 MOBILE · MIAMI DEMO</b><span id="cash">$25,000</span></div>
+<div id="hint">Explore Miami · Tap DRIVE to enter/exit car</div>
+<div class="actions"><button id="switch">SWITCH CHARACTER</button><button id="drive">ENTER / EXIT CAR</button><button id="enter">ENTER BUILDING</button><button id="map">MAP / CITY</button></div>
+<div class="controls"><div class="pad"><button data-k="up">▲</button><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div><div class="pedals"><button data-k="brake">BRAKE</button><button data-k="gas">GAS</button></div></div>
+<div id="status">Jason · On foot · Ocean Drive</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{const canvas=document.querySelector('#game'),status=document.querySelector('#status');
+if(!window.THREE){status.textContent='Three.js could not load. Connect to the internet and reload.';return}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87c9e8);scene.fog=new THREE.Fog(0x87c9e8,90,260);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+scene.add(new THREE.HemisphereLight(0xffffff,0x55705b,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-30,60,30);scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x3c8052));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+function box(w,h,d,x,y,z,color){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);scene.add(m);return m}
+box(18,.12,500,0,0,0,0x343b40);box(500,.12,18,0,.01,0,0x343b40);
+for(let i=-9;i<=9;i++){if(i===0)continue;for(let j=-9;j<=9;j++){if(j===0)continue;let h=5+Math.random()*22,w=7+Math.random()*7,d=7+Math.random()*7;box(w,h,d,i*23,h/2,j*23,[0xf0c7a2,0xd7e0e6,0xe6d4ad,0xb7c9c5][Math.floor(Math.random()*4)]);}}
+for(let i=-8;i<=8;i++){let trunk=box(.5,4,.5,i*25,2, -13,0x765034);let crown=new THREE.Mesh(new THREE.SphereGeometry(2.5,8,7),mat(0x25804c));crown.position.set(i*25,5,-13);scene.add(crown)}
+// Player and car
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),mat(0x2589d8));body.position.y=1;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),mat(0xd9a47e));head.position.y=1.85;player.add(head);scene.add(player);player.position.set(2,0,5);
+const car=new THREE.Group();const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,4.2),mat(0xd72e46));chassis.position.y=.75;car.add(chassis);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.8,2),mat(0x8ac5d8));cabin.position.set(0,1.42,-.25);car.add(cabin);for(let x of [-.9,.9])for(let z of [-1.35,1.35]){let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,12),mat(0x171717));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.4,z);car.add(wheel)}scene.add(car);car.position.set(5,0,5);
+let inCar=false,character='Jason',speed=0,heading=0,inside=false,city='Ocean Drive';const keys={};
+document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+document.querySelector('#switch').onclick=()=>{character=character==='Jason'?'Lucia':'Jason';body.material=mat(character==='Jason'?0x2589d8:0xe88aa8);refresh()};
+document.querySelector('#drive').onclick=()=>{inCar=!inCar;speed=0;refresh()};
+document.querySelector('#enter').onclick=()=>{inside=!inside;status.textContent=inside?'Inside building · Lobby demo':'Back on Miami street';};
+document.querySelector('#map').onclick=()=>{city=city==='Ocean Drive'?'Downtown Miami':'Ocean Drive';status.textContent='Map destination: '+city+' · demo area';};
+function refresh(){status.textContent=character+' · '+(inCar?'Sports car':'On foot')+' · '+city}
+function animate(){requestAnimationFrame(animate);let obj=inCar?car:player;
+if(keys.left)heading+=.035;if(keys.right)heading-=.035;
+if(inCar){if(keys.gas)speed=Math.min(speed+.012,.8);else if(keys.brake)speed=Math.max(speed-.035,-.25);else speed*=.985;
+car.rotation.y=heading;car.position.x+=Math.sin(heading)*speed;car.position.z+=Math.cos(heading)*speed;
+}else{let v=.13;if(keys.up){player.position.x+=Math.sin(heading)*v;player.position.z+=Math.cos(heading)*v}if(keys.down){player.position.x-=Math.sin(heading)*v;player.position.z-=Math.cos(heading)*v}player.rotation.y=heading}
+let target=inCar?car.position:player.position;camera.position.lerp(new THREE.Vector3(target.x-Math.sin(heading)*10,target.y+6+(inCar?1:0),target.z-Math.cos(heading)*10),.12);camera.lookAt(target.x,target.y+1,target.z);
+renderer.render(scene,camera);status.textContent=character+' · '+(inCar?'Car · '+Math.round(Math.abs(speed)*180)+' km/h':'On foot')+' · '+city+(inside?' · Building interior demo':'');
+}animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script></body></html>
